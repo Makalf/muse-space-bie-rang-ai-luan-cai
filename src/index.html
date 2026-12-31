@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>别让AI乱猜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff6d8; --ink:#141414; --muted:#55504a; --card:#fffdf7; --line:#141414;
+    --shadow:#141414; --yellow:#ffd02f; --pink:#ff6b9d; --pink2:#ff8fab;
+    --blue:#4d96ff; --green:#35d99a; --orange:#ff8a3d; --purple:#9b7bff; --cyan:#39c6d6;
+    --dot:rgba(20,20,20,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#181325; --ink:#fff8ea; --muted:#cfc6dd; --card:#262038; --line:#fff8ea;
+      --shadow:#000; --dot:rgba(255,248,234,.14); }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:
+      radial-gradient(circle, var(--dot) 1.6px, transparent 1.7px) 0 0/26px 26px,
+      var(--bg);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit; cursor:pointer; min-height:44px}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
+  /* ---------- hero ---------- */
+  .hero{position:relative;padding:18px 2px 8px}
+  .badge{
+    display:inline-block;background:var(--blue);color:#fff;font-weight:900;
+    border:3px solid var(--line);border-radius:999px;padding:7px 16px;font-size:15px;
+    box-shadow:4px 4px 0 var(--shadow);transform:rotate(-2deg);letter-spacing:.02em;
+  }
+  .badge b{background:#fff;color:#141414;border-radius:999px;padding:1px 9px;margin-left:6px}
+  h1{
+    margin:22px 0 6px;font-weight:900;line-height:1.04;letter-spacing:-.01em;white-space:nowrap;
+    font-size:clamp(42px,10.5vw,86px);
+  }
+  h1 .ai{
+    background:var(--pink);color:#141414;padding:0 .14em;border:4px solid var(--line);
+    border-radius:.22em;box-shadow:6px 6px 0 var(--shadow);display:inline-block;transform:rotate(-1.5deg);
+  }
+  h1 .bang{color:var(--orange)}
+  .sub{font-size:clamp(19px,4.6vw,27px);font-weight:700;line-height:1.45;margin:16px 0 0;max-width:34em}
+  .sub mark{background:linear-gradient(transparent 58%, var(--yellow) 58%);color:inherit;padding:0 2px}
+  .hero-grid{display:grid;grid-template-columns:1.25fr .85fr;gap:28px;align-items:end}
+  .chat{
+    background:var(--card);border:3px solid var(--line);border-radius:22px;
+    box-shadow:8px 8px 0 var(--shadow);padding:18px;transform:rotate(1.2deg);
+  }
+  .chat .who{font-size:13px;font-weight:900;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
+  .bubble{border:2.5px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:700;line-height:1.5;margin:0 0 14px}
+  .bubble.bad{background:var(--card);border-bottom-left-radius:4px}
+  .bubble.bad span{color:#e23b3b}
+  .bubble.good{background:var(--green);color:#0d2b1e;border-bottom-right-radius:4px;margin-bottom:0}
+  .star{position:absolute;font-size:34px;line-height:1;pointer-events:none}
+  .star.s1{right:6%;top:6px;color:var(--orange);transform:rotate(14deg)}
+  .star.s2{right:44%;top:-4px;color:var(--pink);font-size:24px;transform:rotate(-10deg)}
+  /* ---------- sections ---------- */
+  section{margin-top:44px}
+  .sec-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .sec-head h2{margin:0;font-size:clamp(28px,6vw,40px);font-weight:900;line-height:1.15}
+  .sec-tag{
+    font-weight:900;font-size:14px;border:3px solid var(--line);border-radius:999px;
+    padding:4px 13px;box-shadow:3px 3px 0 var(--shadow);color:#141414;transform:rotate(-2deg);
+  }
+  .sec-note{margin:0 0 18px;color:var(--muted);font-size:16.5px;line-height:1.65;max-width:42em}
+  .card{background:var(--card);border:3px solid var(--line);border-radius:24px;box-shadow:8px 8px 0 var(--shadow)}
+  /* opening */
+  .opening{padding:22px}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .tab{
+    border:3px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);
+    font-weight:900;padding:8px 20px;font-size:16px;box-shadow:3px 3px 0 var(--shadow);
+    transition:transform .08s, box-shadow .08s;
+  }
+  .tab small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+  .tab[aria-selected="true"]{background:var(--yellow);color:#141414;transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+  .tab[aria-selected="true"] small{color:#5a4a00}
+  .opening-text{
+    font-size:clamp(17px,4.4vw,20px);line-height:1.75;font-weight:500;margin:0;
+    background:color-mix(in srgb, var(--yellow) 16%, var(--card));
+    border:2.5px dashed var(--line);border-radius:16px;padding:16px 18px;
+  }
+  .big-copy{
+    margin-top:18px;width:100%;border:3px solid var(--line);border-radius:18px;
+    background:var(--pink);color:#141414;font-size:clamp(19px,5vw,23px);font-weight:900;
+    padding:16px 20px;box-shadow:6px 6px 0 var(--shadow);
+    transition:transform .08s, box-shadow .08s;
+  }
+  .big-copy:active,.tab:active,.mantra:active,.rescue:active,.scene-copy:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--shadow)}
+  .opening-hint{margin:14px 2px 0;color:var(--muted);font-size:15px;line-height:1.6}
+  .opening-hint b{color:var(--ink)}
+  /* mantra */
+  .mantras{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+  .mantra{
+    text-align:left;border:3px solid var(--line);border-radius:20px;padding:18px 16px 16px;
+    box-shadow:6px 6px 0 var(--shadow);color:#141414;position:relative;
+    transition:transform .08s, box-shadow .08s;width:100%;
+  }
+  .mantra:nth-child(1){background:var(--yellow);transform:rotate(-1deg)}
+  .mantra:nth-child(2){background:var(--pink2);transform:rotate(1deg)}
+  .mantra:nth-child(3){background:var(--cyan);transform:rotate(-.6deg)}
+  .mantra:nth-child(4){background:var(--green);transform:rotate(.8deg)}
+  .mantra:nth-child(5){background:var(--purple);color:#fff;transform:rotate(-1deg)}
+  .mantra .num{
+    position:absolute;top:-14px;left:-8px;width:34px;height:34px;border-radius:50%;
+    background:#141414;color:#fff;font-weight:900;display:grid;place-items:center;
+    border:2.5px solid #fff;font-size:16px;transform:rotate(-8deg);
+  }
+  .mantra h3{margin:4px 0 8px;font-size:25px;font-weight:900}
+  .mantra p{margin:0;font-size:14.5px;line-height:1.6;font-weight:500}
+  .mantra .tap{margin-top:12px;font-size:13px;font-weight:900;opacity:.75}
+  /* rewrite */
+  .rewrite{padding:22px}
+  .rewrite label{font-weight:900;font-size:17px;display:block;margin-bottom:10px}
+  .rewrite-row{display:flex;gap:12px}
+  .rewrite input{
+    flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;color:var(--ink);
+    background:var(--card);border:3px solid var(--line);border-radius:16px;padding:13px 16px;
+    box-shadow:inset 3px 3px 0 color-mix(in srgb, var(--ink) 10%, transparent);min-height:52px;
+  }
+  .rewrite input:focus{outline:3px solid var(--blue);outline-offset:2px}
+  .rewrite-btn{
+    border:3px solid var(--line);border-radius:16px;background:var(--blue);color:#fff;
+    font-weight:900;font-size:17px;padding:0 22px;box-shadow:5px 5px 0 var(--shadow);white-space:nowrap;
+  }
+  .rewrite-btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--shadow)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .chip{
+    border:2.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);
+    font-weight:700;font-size:14px;padding:6px 14px;box-shadow:2.5px 2.5px 0 var(--shadow);
+  }
+  .result{margin-top:20px;border-top:3px dashed var(--line);padding-top:18px}
+  .result .who{font-size:13px;font-weight:900;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+  .result-text{font-size:clamp(17px,4.4vw,20px);font-weight:700;line-height:1.7;margin:0}
+  .result-text .add{background:linear-gradient(transparent 55%, var(--green) 55%);padding:0 2px}
+  .result-why{margin:10px 0 0;color:var(--muted);font-size:15px;line-height:1.6}
+  .copy-btn{
+    margin-top:16px;border:3px solid var(--line);border-radius:14px;background:var(--yellow);
+    color:#141414;font-weight:900;font-size:16.5px;padding:11px 22px;box-shadow:4px 4px 0 var(--shadow);
+  }
+  .copy-btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--shadow)}
+  /* rescue */
+  .rescues{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .rescue{
+    border:3px solid var(--line);border-radius:20px;padding:18px;text-align:left;color:#141414;
+    box-shadow:6px 6px 0 var(--shadow);transition:transform .08s, box-shadow .08s;width:100%;
+  }
+  .rescue:nth-child(1){background:var(--orange)}
+  .rescue:nth-child(2){background:var(--pink2)}
+  .rescue:nth-child(3){background:var(--cyan)}
+  .rescue h3{margin:0 0 8px;font-size:24px;font-weight:900}
+  .rescue p{margin:0;font-size:15.5px;line-height:1.6;font-weight:500}
+  .rescue .tap{margin-top:12px;font-size:13px;font-weight:900;opacity:.75}
+  /* pain + steps */
+  .pains{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .pain{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:6px 6px 0 var(--shadow);padding:18px}
+  .pain .face{font-size:15px;font-weight:900;display:inline-block;border:2.5px solid var(--line);border-radius:999px;padding:2px 11px;margin-bottom:12px;color:#141414}
+  .pain:nth-child(1) .face{background:var(--yellow)} .pain:nth-child(2) .face{background:var(--pink2)}
+  .pain:nth-child(3) .face{background:var(--cyan)} .pain:nth-child(4) .face{background:var(--green)}
+  .pain h3{margin:0 0 8px;font-size:19px;font-weight:900;line-height:1.4}
+  .pain p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  .step{border:3px solid var(--line);border-radius:20px;box-shadow:6px 6px 0 var(--shadow);padding:20px;color:#141414}
+  .step:nth-child(1){background:var(--yellow)} .step:nth-child(2){background:var(--green)} .step:nth-child(3){background:var(--pink2)}
+  .step .n{font-size:15px;font-weight:900;background:#141414;color:#fff;border-radius:999px;padding:3px 12px;display:inline-block;transform:rotate(-2deg)}
+  .step h3{margin:12px 0 8px;font-size:22px;font-weight:900}
+  .step p{margin:0;font-size:15px;line-height:1.65;font-weight:500}
+  /* scenes */
+  .scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .scene{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:6px 6px 0 var(--shadow);padding:18px;display:flex;flex-direction:column}
+  .scene h3{margin:0 0 12px;font-size:20px;font-weight:900;display:flex;align-items:center;gap:9px}
+  .scene h3 i{width:14px;height:14px;border-radius:4px;border:2.5px solid var(--line);flex:none;transform:rotate(8deg)}
+  .scene .orig{margin:0 0 10px;color:var(--muted);font-size:15px;line-height:1.6}
+  .scene .orig b{color:#e23b3b}
+  .scene .fixed{margin:0;font-size:15.5px;line-height:1.65;font-weight:500;flex:1}
+  .scene .fixed b{background:linear-gradient(transparent 55%, var(--yellow) 55%);padding:0 2px}
+  .scene-copy{
+    margin-top:14px;align-self:flex-start;border:2.5px solid var(--line);border-radius:999px;
+    background:var(--card);color:var(--ink);font-weight:900;font-size:14px;padding:7px 16px;
+    box-shadow:3px 3px 0 var(--shadow);transition:transform .08s, box-shadow .08s;
+  }
+  /* footer */
+  footer{margin-top:52px;text-align:center}
+  .foot-line{font-size:clamp(18px,5vw,24px);font-weight:900;line-height:1.6;margin:0}
+  .foot-line span{white-space:nowrap}
+  .foot-sticker{
+    display:inline-block;margin-top:20px;background:var(--pink);color:#141414;font-weight:900;
+    font-size:17px;border:3px solid var(--line);border-radius:999px;padding:10px 24px;
+    box-shadow:5px 5px 0 var(--shadow);transform:rotate(-1.5deg);
+  }
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,90px);z-index:50;background:#141414;color:#fff;font-weight:900;
+    font-size:16.5px;border:3px solid #fff;border-radius:999px;padding:13px 26px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,1.4,.4,1);
+    max-width:calc(100vw - 32px);text-align:center;pointer-events:none;
+  }
+  .toast.show{transform:translate(-50%,0)}
+  .toast .ok{color:var(--green)}
+  @media (max-width:860px){
+    .mantras{grid-template-columns:repeat(2,1fr)}
+    .mantra:last-child{grid-column:span 2}
+    .pains{grid-template-columns:repeat(2,1fr)}
+    .scenes{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:640px){
+    .wrap{padding:20px 14px 48px}
+    .hero-grid{grid-template-columns:1fr;gap:22px}
+    .chat{transform:rotate(.6deg)}
+    .rescues,.steps{grid-template-columns:1fr}
+    .rewrite-row{flex-direction:column}
+    .rewrite-btn{padding:14px}
+    .scenes{grid-template-columns:1fr}
+    section{margin-top:38px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- 顶部 -->
+  <header class="hero">
+    <span class="star s1" aria-hidden="true">★</span>
+    <span class="star s2" aria-hidden="true">★</span>
+    <div class="hero-grid">
+      <div>
+        <span class="badge">AI沟通教练<b>不做题</b></span>
+        <h1>别让<span class="ai">AI</span>乱猜<span class="bang">！</span></h1>
+        <p class="sub">你说不清，它就乱猜。<mark>五句话，教AI好好说话。</mark></p>
+      </div>
+      <div class="chat" aria-label="例子：说不清和说清的区别">
+        <p class="who">你随口一说</p>
+        <p class="bubble bad">“帮我写个文案”<br><span>→ AI只能乱猜，答得又长又假</span></p>
+        <p class="who">把话说清之后</p>
+        <p class="bubble good">“我是奶茶店老板，新品第二杯半价，写给附近大学生看，100字以内，像朋友推荐，不要广告腔。”</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 一键复制开场白 -->
+  <section aria-labelledby="opening-h">
+    <div class="sec-head">
+      <span class="sec-tag" style="background:var(--yellow)">第一步</span>
+      <h2 id="opening-h">一键复制规矩版开场白</h2>
+    </div>
+    <div class="card opening">
+      <div class="tabs" role="tablist" aria-label="开场白版本">
+        <button class="tab" role="tab" aria-selected="true" data-version="simple">极简版<small>日常聊天</small></button>
+        <button class="tab" role="tab" aria-selected="false" data-version="standard">标准版<small>做正事</small></button>
+        <button class="tab" role="tab" aria-selected="false" data-version="learn">学习版<small>学生党</small></button>
+      </div>
+      <p class="opening-text" id="openingText"></p>
+      <button class="big-copy" id="openingCopy">复制极简版开场白</button>
+      <p class="opening-hint">复制后<b>粘贴到豆包、DeepSeek、Kimi任何一个AI里</b>，它就按规矩跟你说话：先复述、不清就问、给选项、说真话。</p>
+    </div>
+  </section>
+
+  <!-- 五句口诀 -->
+  <section aria-labelledby="mantra-h">
+    <div class="sec-head">
+      <span class="sec-tag" style="background:var(--pink2)">记住这五句</span>
+      <h2 id="mantra-h">五句沟通口诀</h2>
+    </div>
+    <p class="sec-note">不用背理论。聊天时点一下复制，顺手发给AI。用几次，你自然就记住了。</p>
+    <div class="mantras" id="mantras"></div>
+  </section>
+
+  <!-- 帮我改一句话 -->
+  <section aria-labelledby="rewrite-h">
+    <div class="sec-head">
+      <span class="sec-tag" style="background:var(--cyan)">陪练</span>
+      <h2 id="rewrite-h">帮我改一句话</h2>
+    </div>
+    <p class="sec-note">按你平时的话说就行，教练只帮你把话改清，<b>不替你办事</b>。改完复制，去发给你的AI。</p>
+    <div class="card rewrite">
+      <label for="rewriteInput">你想让AI帮你干嘛？</label>
+      <div class="rewrite-row">
+        <input id="rewriteInput" type="text" placeholder="比如：帮我写个文案" autocomplete="off" enterkeyhint="go">
+        <button class="rewrite-btn" id="rewriteBtn">帮我改清</button>
+      </div>
+      <div class="chips" aria-label="试试这些">
+        <button class="chip" data-try="帮我写个文案">帮我写个文案</button>
+        <button class="chip" data-try="帮我做PPT">帮我做PPT</button>
+        <button class="chip" data-try="帮我写周报">帮我写周报</button>
+        <button class="chip" data-try="哪个手机好">哪个手机好</button>
+        <button class="chip" data-try="怎么拒绝室友借钱">怎么拒绝</button>
+      </div>
+      <div class="result" aria-live="polite">
+        <p class="who">改清之后这样说</p>
+        <p class="result-text" id="resultText"></p>
+        <p class="result-why" id="resultWhy"></p>
+        <button class="copy-btn" id="resultCopy">复制这句，去发给AI</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI答错了怎么办 -->
+  <section aria-labelledby="rescue-h">
+    <div class="sec-head">
+      <span class="sec-tag" style="background:var(--orange)">救场</span>
+      <h2 id="rescue-h">AI答错了怎么办</h2>
+    </div>
+    <p class="sec-note">答得不好别放弃，也别重开一局。点一张卡，复制下一句接着聊。</p>
+    <div class="rescues" id="rescues"></div>
+  </section>
+
+  <!-- 痛点 -->
+  <section aria-labelledby="pain-h">
+    <div class="sec-head">
+      <span class="sec-tag" style="background:var(--green)">是不是你</span>
+      <h2 id="pain-h">用AI时最烦的四件事</h2>
+    </div>
+    <div class="pains">
+      <div class="pain"><span class="face">烦</span><h3>问一句，它乱猜</h3><p>你说“帮我写个文案”，它不知道你是谁、写给谁看，只能瞎猜一个版本。</p></div>
+      <div class="pain"><span class="face">卡</span><h3>答不好，不知道怎么改</h3><p>太长、太假、不对劲，又不知道下一句该怎么接，最后直接放弃。</p></div>
+      <div class="pain"><span class="face">坑</span><h3>说得自信，其实乱编</h3><p>数字、日期、出处说得一本正经，一查全是编的，差点就信了。</p></div>
+      <div class="pain"><span class="face">忘</span><h3>收藏了技巧，没用上</h3><p>提示词技巧收藏了一大堆，真聊天时一句也想不起来。</p></div>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="n">第 1 步</span><h3>复制开场白</h3><p>粘贴到你常用的AI里，它先按规矩跟你说话：复述、不清就问、说真话。</p></div>
+      <div class="step"><span class="n">第 2 步</span><h3>用五句口诀开口</h3><p>先说清、先复述、不清就问、给选项、查一遍。点一下复制，顺手发出去。</p></div>
+      <div class="step"><span class="n">第 3 步</span><h3>答错了有救句</h3><p>太长了、太假了、不对劲，各有一句现成的下一句，不用自己想。</p></div>
+    </div>
+  </section>
+
+  <!-- 高频场景 -->
+  <section aria-labelledby="scene-h">
+    <div class="sec-head">
+      <span class="sec-tag" style="background:var(--purple);color:#fff">照着说</span>
+      <h2 id="scene-h">12个高频场景</h2>
+    </div>
+    <p class="sec-note">先看平时随口说的原话，再看改清后的说法。点“复制改清版”，改掉细节就能直接发。</p>
+    <div class="scenes" id="scenes"></div>
+  </section>
+
+  <footer>
+    <p class="foot-line"><span>不替你办事</span> · <span>不让你做题</span> · <span>只教你跟AI沟通</span></p>
+    <span class="foot-sticker">发给总被AI糊弄的朋友</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var OPENINGS = {
+    simple: {
+      name: "极简版",
+      text: "以后跟我说话按这个规矩：先用一句话复述你理解我要什么；我说得不清楚就先问我，别乱猜；需要我选的时候给我几个选项，说清各自好处和代价；说真话，别奉承；不懂的词用大白话讲，再给个真实例子。"
+    },
+    standard: {
+      name: "标准版",
+      text: "以后帮我做事按这个规矩：1.先复述你理解的目标，我确认了你再动手。2.我哪里说得模糊或前后矛盾，你指出来；缺的信息先问我，实在要假设就标明是假设。3.遇到专业词，用大白话解释，再给一个真实案例。4.需要我做决定时，给我几个选项，说清每个选项的好处和代价，让我点选，不要替我决定。5.说真话不贴合，我的想法有问题就直接挑毛病。6.干完自己检查一遍对不对，数字和事实给出处，没把握就说没把握，别编。"
+    },
+    learn: {
+      name: "学习版",
+      text: "以后教我东西按这个规矩：先问清我已经会什么、卡在哪；用大白话讲，专业词先解释再用；每讲一个概念给一个生活里的例子；不要直接给我答案，先给我提示让我自己想；我答错了指出错在哪，别只说不对；最后用一句话总结我今天学会了什么。"
+    }
+  };
+
+  var MANTRAS = [
+    { title:"先说清", text:"我是……，我要……，给……看，要……效果，不要……" },
+    { title:"先复述", text:"先用一句话说你理解我要什么，我确认了你再动手。" },
+    { title:"不清就问", text:"我说得不清楚就先问我，别乱猜；实在要假设，就把假设标出来。" },
+    { title:"给选项", text:"给我几个选项，说清每个的好处和代价，我来选，别替我决定。" },
+    { title:"查一遍", text:"干完自己检查一遍对不对，数字和事实给出处，没把握就说没把握，别编，也别奉承我。" }
+  ];
+
+  var RESCUES = [
+    { title:"太长了", text:"太长了，压到100字以内，只留重点。" },
+    { title:"太假了", text:"太假了，像真人随手分享，少用广告词。" },
+    { title:"不对劲", text:"不对劲，你先复述你理解的意思，我确认后再改。" }
+  ];
+
+  var SCENES = [
+    ["讲题","这题怎么做","我高二，这题卡在第二步，先给提示别直接给答案，用大白话讲。","var(--yellow)"],
+    ["做PPT","帮我做PPT","我是大三学生，明天答辩，主题是校园外卖浪费，要10页，每页一个观点，先列大纲。","var(--pink2)"],
+    ["总结资料","总结一下","总结成5条，每条一句话，数字保留并说出处，不确定的标出来。","var(--cyan)"],
+    ["写周报","帮我写周报","我是运营助理，这周做了三件事，给直属领导看，300字，突出数据，别吹。","var(--green)"],
+    ["改简历","优化简历","我应聘新媒体运营，帮我把经历改成有数据、有结果的说法，别编我没做过的事。","var(--orange)"],
+    ["回领导消息","怎么回","领导催进度，我还没做完，给我三个回复选项：稳妥的、争取时间的、说明困难的。","var(--purple)"],
+    ["请假","写请假条","我是大三学生，明天上午有课，要去医院，写100字以内，语气礼貌。","var(--yellow)"],
+    ["旅行计划","去成都玩","我们两人，预算2000，玩3天，爱吃不爱排队，给我两个方案，说清各自代价。","var(--pink2)"],
+    ["买东西纠结","哪个手机好","我预算3000，主要拍照和打游戏，给三个选项，说清各自短板，别只夸。","var(--cyan)"],
+    ["小红书文案","写个文案","我是奶茶店老板，要写新品文案，第二杯半价，给附近大学生看，像朋友推荐，不要广告腔。","var(--green)"],
+    ["副业判断","AI怎么赚钱","我零基础，每天只有1小时，别卖课给我，算清成本和风险，给三个能试的方向，说清代价。","var(--orange)"],
+    ["难开口的话","怎么拒绝","室友总借钱，我想拒绝但不伤感情，给我三个说法，从委婉到直接。","var(--purple)"]
+  ];
+
+  /* ---------- copy + toast ---------- */
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    toast.innerHTML = '<span class="ok">✓</span> ' + msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2400);
+  }
+  function copyText(text, label){
+    function done(){ showToast(label + "，去粘贴给你的AI吧"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ showToast("复制没成功，长按文字手动复制"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+  }
+
+  /* ---------- opening tabs ---------- */
+  var currentVersion = "simple";
+  var openingText = document.getElementById("openingText");
+  var openingCopy = document.getElementById("openingCopy");
+  function setVersion(v){
+    currentVersion = v;
+    openingText.textContent = OPENINGS[v].text;
+    openingCopy.textContent = "复制" + OPENINGS[v].name + "开场白";
+    var tabs = document.querySelectorAll(".tab");
+    for (var i=0;i<tabs.length;i++){
+      tabs[i].setAttribute("aria-selected", tabs[i].dataset.version === v ? "true" : "false");
+    }
+  }
+  document.querySelectorAll(".tab").forEach(function(tab){
+    tab.addEventListener("click", function(){ setVersion(tab.dataset.version); });
+  });
+  openingCopy.addEventListener("click", function(){
+    copyText(OPENINGS[currentVersion].text, OPENINGS[currentVersion].name + "开场白已复制");
+  });
+  setVersion("simple");
+
+  /* ---------- mantras ---------- */
+  var mantraBox = document.getElementById("mantras");
+  MANTRAS.forEach(function(m, i){
+    var b = document.createElement("button");
+    b.className = "mantra";
+    b.innerHTML = '<span class="num">' + (i+1) + '</span><h3>' + m.title + '</h3><p>“' + m.text + '”</p><p class="tap">点一下复制 →</p>';
+    b.addEventListener("click", function(){ copyText(m.text, "口诀「" + m.title + "」已复制"); });
+    mantraBox.appendChild(b);
+  });
+
+  /* ---------- rescues ---------- */
+  var rescueBox = document.getElementById("rescues");
+  RESCUES.forEach(function(r){
+    var b = document.createElement("button");
+    b.className = "rescue";
+    b.innerHTML = '<h3>' + r.title + '</h3><p>下一句这样接：“' + r.text + '”</p><p class="tap">点一下复制 →</p>';
+    b.addEventListener("click", function(){ copyText(r.text, "救句已复制"); });
+    rescueBox.appendChild(b);
+  });
+
+  /* ---------- scenes ---------- */
+  var sceneBox = document.getElementById("scenes");
+  SCENES.forEach(function(s){
+    var card = document.createElement("article");
+    card.className = "scene";
+    card.innerHTML =
+      '<h3><i style="background:' + s[3] + '"></i>' + s[0] + '</h3>' +
+      '<p class="orig">原话：<b>“' + s[1] + '”</b></p>' +
+      '<p class="fixed">改清：<b>“' + s[2] + '”</b></p>';
+    var btn = document.createElement("button");
+    btn.className = "scene-copy";
+    btn.textContent = "复制改清版";
+    btn.addEventListener("click", function(){ copyText(s[2], "「" + s[0] + "」改清版已复制"); });
+    card.appendChild(btn);
+    sceneBox.appendChild(card);
+  });
+
+  /* ---------- rewrite (local rules only) ---------- */
+  var RULES = [
+    { keys:["文案","小红书","奶茶"],
+      out:"我是奶茶店老板，要写新品文案，给附近大学生看，100字以内，像朋友推荐，不要广告腔。",
+      why:"补了：我是谁、给谁看、字数、语气、不要什么。AI不用再乱猜。" },
+    { keys:["ppt","PPT","答辩","演示"],
+      out:"我是大三学生，明天答辩，主题是校园外卖浪费，要10页，每页一个观点，先列大纲。",
+      why:"补了：我是谁、什么时候用、主题、页数、先做哪一步。把主题和页数换成你的。" },
+    { keys:["周报"],
+      out:"我是运营助理，这周做了三件事，给直属领导看，300字，突出数据，别吹。",
+      why:"补了：我是谁、给谁看、字数、要什么效果。把三件事换成你这周真做的。" },
+    { keys:["简历"],
+      out:"我应聘新媒体运营，帮我把经历改成有数据、有结果的说法，别编我没做过的事。",
+      why:"补了：应聘什么岗位、要什么效果、底线在哪。岗位换成你的。" },
+    { keys:["请假"],
+      out:"我是大三学生，明天上午有课，要去医院，写100字以内，语气礼貌。",
+      why:"补了：我是谁、什么时间、什么原因、字数和语气。" },
+    { keys:["旅行","旅游","成都","玩"],
+      out:"我们两人，预算2000，玩3天，爱吃不爱排队，给我两个方案，说清各自代价。",
+      why:"补了：几个人、预算、几天、喜好，还让它给选项而不是替你决定。" },
+    { keys:["手机","买","哪个"],
+      out:"我预算3000，主要拍照和打游戏，给三个选项，说清各自短板，别只夸。",
+      why:"补了：预算、主要用途，还要求说短板，防它只挑好听的说。" },
+    { keys:["拒绝","借钱","室友"],
+      out:"室友总借钱，我想拒绝但不伤感情，给我三个说法，从委婉到直接。",
+      why:"补了：对谁、想要什么效果，还让它给三个梯度，你挑一个。" },
+    { keys:["题","作业","讲"],
+      out:"我高二，这题卡在第二步，先给提示别直接给答案，用大白话讲。",
+      why:"补了：我什么水平、卡在哪、不要直接给答案。年级和卡点换成你的。" },
+    { keys:["总结","资料","文章"],
+      out:"总结成5条，每条一句话，数字保留并说出处，不确定的标出来。",
+      why:"补了：要几条、多长、数字怎么办、不确定怎么办，防它乱编。" },
+    { keys:["领导","回复","回消息","催"],
+      out:"领导催进度，我还没做完，给我三个回复选项：稳妥的、争取时间的、说明困难的。",
+      why:"补了：真实情况，还让它给选项，你点选，不用自己憋话。" },
+    { keys:["赚钱","副业"],
+      out:"我零基础，每天只有1小时，别卖课给我，算清成本和风险，给三个能试的方向，说清代价。",
+      why:"补了：基础、时间、底线，还要求算成本和风险，防它画饼。" }
+  ];
+
+  var input = document.getElementById("rewriteInput");
+  var resultText = document.getElementById("resultText");
+  var resultWhy = document.getElementById("resultWhy");
+  var currentResult = "";
+
+  function showResult(out, why){
+    currentResult = out;
+    resultText.innerHTML = '“<span class="add">' + out + '</span>”';
+    resultWhy.textContent = why;
+  }
+  function rewrite(raw){
+    var text = (raw || "").trim();
+    if (!text) text = "帮我写个文案";
+    for (var i=0;i<RULES.length;i++){
+      for (var j=0;j<RULES[i].keys.length;j++){
+        if (text.indexOf(RULES[i].keys[j]) !== -1){
+          showResult(RULES[i].out, RULES[i].why);
+          return;
+        }
+      }
+    }
+    var clean = text.replace(/[。！？!?]+$/,"");
+    showResult(
+      "我是[你的身份]，我要" + clean.replace(/^帮我/,"") + "，给[谁]看，要[什么效果]，不要[不想要的]。先复述你理解的目标，我确认了你再动手。",
+      "把方括号换成你的真实情况：我是谁、给谁看、要什么效果、不要什么。补齐这四样，AI就不乱猜了。"
+    );
+  }
+  document.getElementById("rewriteBtn").addEventListener("click", function(){ rewrite(input.value); });
+  input.addEventListener("keydown", function(e){ if (e.key === "Enter") rewrite(input.value); });
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      input.value = chip.dataset.try;
+      rewrite(chip.dataset.try);
+    });
+  });
+  document.getElementById("resultCopy").addEventListener("click", function(){
+    copyText(currentResult, "改清版已复制");
+  });
+  rewrite("帮我写个文案");
+})();
+</script>
+</body>
+</html>
